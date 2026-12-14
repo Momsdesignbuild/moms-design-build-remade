@@ -117,3 +117,4 @@ already happened.
   repo cloned, `.env.local` wired to Sanity + Vercel, `/website` slash
   command added so Summer can talk to Claude without touching git/Sanity
   directly (see [[../../knowledge/mdb-web-bot|the bot's own instructions]]).
+- 2026-12-14 Joshua Montanez: publish pipeline test, no visible change
