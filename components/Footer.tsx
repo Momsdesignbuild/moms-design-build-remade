@@ -99,3 +99,4 @@ export default async function Footer() {
     </footer>
   );
 }
+// publish pipeline test 2026-12-14 (no visible change)
