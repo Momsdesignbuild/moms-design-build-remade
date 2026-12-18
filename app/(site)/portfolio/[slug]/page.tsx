@@ -10,6 +10,7 @@ import { sanityFetch } from "@/sanity/lib/live";
 import { JsonLd } from "@/components/PortableBody";
 import BeforeAfterSlider from "@/components/portfolio/BeforeAfterSlider";
 import LightboxGallery from "@/components/portfolio/LightboxGallery";
+import GalleryToggle from "@/components/portfolio/GalleryToggle";
 import Reveal from "@/components/Reveal";
 
 // designer credit links (marketing 8/7). Former staff aren't listed on /team —
@@ -175,7 +176,13 @@ type Staged =
   | { kind: "image"; block: Block }
   | { kind: "imageRow"; label?: string; images: Block[] }
   | { kind: "galleryGrid"; images: Block[] }
+  | { kind: "toggle"; groups: Array<{ label: string; images: Block[] }> }
   | { kind: "slider"; label: string; before: Block; after: Block; afterLabel: string };
+
+// Interior / Exterior switch (Summer, 12/18): a label naming "interior" or
+// "exterior" followed by its own galleryGroup of photos. Two or more of those
+// in a row become one toggle above the finished-photo masonry.
+const TOGGLE_LABEL = /\b(interior|exterior)\b/i;
 
 function analyze(blocks: Block[]) {
   // stegaClean: draft-mode stega chars made every label read as a 1000-char
@@ -212,6 +219,12 @@ function analyze(blocks: Block[]) {
     }
     const t = textOf(b);
     if (!t) continue;
+    // a toggle group's title (can run past the 60-char label limit) stays a label
+    const nb = blocks[i + 1];
+    if (nb && nb._type === "image" && nb.galleryGroup && TOGGLE_LABEL.test(t) && t.length < 120) {
+      staged.push({ kind: "label", text: t, block: b });
+      continue;
+    }
     const completedMatch = t.match(/^Completed\s+(\d{4})$/i);
     if (completedMatch) { completed = completedMatch[1]; continue; }
     if (/^[“"]/.test(t)) { staged.push({ kind: "quote", text: t, block: b }); continue; }
@@ -249,7 +262,23 @@ function analyze(blocks: Block[]) {
     if (t.length < 60) { staged.push({ kind: "label", text: t, block: b }); continue; }
     staged.push({ kind: "story", text: t, block: b });
   }
-  return { subtitle, completed, badges, staged };
+
+  // fold consecutive Interior/Exterior label + gallery pairs into one toggle
+  const out: Staged[] = [];
+  for (let k = 0; k < staged.length; k++) {
+    const groups: Array<{ label: string; images: Block[] }> = [];
+    let m = k;
+    while (true) {
+      const lab = staged[m];
+      const grid = staged[m + 1];
+      if (lab?.kind !== "label" || !TOGGLE_LABEL.test(lab.text) || grid?.kind !== "galleryGrid") break;
+      groups.push({ label: lab.text, images: grid.images });
+      m += 2;
+    }
+    if (groups.length >= 2) { out.push({ kind: "toggle", groups }); k = m - 1; }
+    else out.push(staged[k]);
+  }
+  return { subtitle, completed, badges, staged: out };
 }
 
 export default async function PortfolioProjectPage({
@@ -262,6 +291,7 @@ export default async function PortfolioProjectPage({
   if (!project) notFound();
 
   const { subtitle, completed, badges, staged } = analyze(project.description ?? []);
+  const hasToggle = staged.some((s) => s.kind === "toggle");
 
   // lightbox counters span the page's full photo count, across inline gallery groups
   const grids = staged.filter((s) => s.kind === "galleryGrid") as Array<{ kind: "galleryGrid"; images: Block[] }>;
@@ -336,7 +366,7 @@ export default async function PortfolioProjectPage({
     if (s.kind === "story" || s.kind === "quote") return false;
     if (isFgCredit(s)) return true;
     if (s.kind === "label")
-      return !next || ["image", "imageRow", "galleryGrid", "slider", "tada"].includes(next.kind);
+      return !next || ["image", "imageRow", "galleryGrid", "slider", "tada", "toggle"].includes(next.kind);
     return true;
   };
   const textPhase = staged.filter((s, i) => !isMedia(s, staged[i + 1]));
@@ -556,6 +586,23 @@ export default async function PortfolioProjectPage({
                   </Tag>
                 );
               }
+              case "toggle":
+                // Interior / Exterior switch over the finished-photo masonry
+                return (
+                  <GalleryToggle
+                    key={i}
+                    title={project.title}
+                    groups={s.groups.map((g) => ({
+                      label: g.label,
+                      images: g.images.map((img, k) => ({
+                        thumbUrl: urlFor(img).width(900).auto("format").url(),
+                        fullUrl: urlFor(img).width(2000).auto("format").url(),
+                        alt: img.alt || `${project.title} — photo ${k + 1}`,
+                        ...sized(img.dim, 900),
+                      })),
+                    }))}
+                  />
+                );
               case "galleryGrid":
                 // inline gallery under its own label (e.g. Neighbor A / neighbor b)
                 return (
@@ -672,9 +719,9 @@ export default async function PortfolioProjectPage({
       )}
 
       {/* ── Gallery: same photos, same order, same alts — now with lightbox ── */}
-      {galleryImages.length > 0 && (
+      {(galleryImages.length > 0 || hasToggle) && (
         <section className="px-4 md:px-6 pb-16 bg-white">
-          <LightboxGallery images={galleryImages} title={project.title} />
+          {galleryImages.length > 0 && <LightboxGallery images={galleryImages} title={project.title} />}
           {/* Marketing 8/7 (marketing director's call, supersedes founders'
               no-designer rule): public designer credit under the photos,
               linked to the designer's team page. No designerName on file =
