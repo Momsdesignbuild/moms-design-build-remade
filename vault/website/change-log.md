@@ -118,3 +118,4 @@ already happened.
   command added so Summer can talk to Claude without touching git/Sanity
   directly (see [[../../knowledge/mdb-web-bot|the bot's own instructions]]).
 - 2026-12-14 Joshua Montanez: publish pipeline test, no visible change
+- 2026-12-18 Summer Ostendorf: Interior/Exterior photo toggle on portfolio pages (The Gathering House)
