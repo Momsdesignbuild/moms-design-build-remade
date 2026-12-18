@@ -43,7 +43,7 @@ export default function GalleryToggle({
   const TADA = /^ta[\s-]?da/i
   // "Designed by Heather Sweeney of Mom's Design Build" → lead, name, joiner, firm
   const CREDIT = /^(designed by\s+)(.+?)(\s+of\s+)(.+)$/i
-  const linkCls = 'text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand transition-colors'
+  const linkCls = 'text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-brand transition-colors' // ui-label: CSS classes, not words
   const parts = groups.map((g) => splitLabel(g.label))
 
   const go = (i: number) => {
