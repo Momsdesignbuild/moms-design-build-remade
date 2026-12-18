@@ -21,6 +21,12 @@ const itemVariants: Variants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { duration: 1.35, ease: 'easeOut' } },
 }
+// slower, softer scroll-in for the Interior/Exterior slider (Summer, 12/18):
+// each photo drifts up a touch and sharpens into place as it reaches the viewport
+const riseVariants: Variants = {
+  hidden: { opacity: 0, y: 32, scale: 0.985 },
+  visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 1.35, ease: [0.22, 1, 0.36, 1] } },
+}
 
 /**
  * Masonry gallery with scroll-reveal + full-screen lightbox.
@@ -33,6 +39,7 @@ export default function LightboxGallery({
   compact = false,
   offset = 0,
   total,
+  rise = false,
 }: {
   images: GalleryImage[]
   /** project name — shown as the lightbox caption (alt stays on the img for SEO) */
@@ -42,8 +49,12 @@ export default function LightboxGallery({
   offset?: number
   /** the page's true total photo count (multi-gallery pages span groups) */
   total?: number
+  /** softer drift-up reveal as each photo scrolls in */
+  rise?: boolean
 }) {
   const pageTotal = total ?? images.length
+  const variants = rise ? riseVariants : itemVariants
+  const inView = { once: true, margin: rise ? '0px 0px -12% 0px' : '-40px' }
   const [open, setOpen] = useState<number | null>(null)
 
   const step = useCallback(
@@ -84,8 +95,8 @@ export default function LightboxGallery({
               className="relative aspect-[4/3] overflow-hidden block w-full group cursor-zoom-in"
               initial="hidden"
               whileInView="visible"
-              viewport={{ once: true, margin: '-40px' }}
-              variants={itemVariants}
+              viewport={inView}
+              variants={variants}
               aria-label={img.alt ? `View: ${img.alt}` : `View photo ${i + 1}`}
             >
               <Image
@@ -240,8 +251,8 @@ export default function LightboxGallery({
                               className="block w-full group cursor-zoom-in"
                               initial="hidden"
                               whileInView="visible"
-                              viewport={{ once: true, margin: '-40px' }}
-                              variants={itemVariants}
+                              viewport={inView}
+                              variants={variants}
                               aria-label={img.alt ? `View: ${img.alt}` : `View photo ${img.idx + 1}`}
                             >
                               <div className={c.items.length === 1 ? "" : "relative aspect-[4/3] overflow-hidden"}>
@@ -291,8 +302,8 @@ export default function LightboxGallery({
                     className="break-inside-avoid overflow-hidden block w-full group cursor-zoom-in"
                     initial="hidden"
                     whileInView="visible"
-                    viewport={{ once: true, margin: '-40px' }}
-                    variants={itemVariants}
+                    viewport={inView}
+                    variants={variants}
                     aria-label={img.alt ? `View: ${img.alt}` : `View photo ${(img as GI).idx + 1}`}
                   >
                     <Image
