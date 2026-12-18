@@ -659,7 +659,7 @@ export default async function PortfolioProjectPage({
                             alt={img.alt || project.title}
                             width={800}
                             height={533}
-                            className="w-full h-full object-cover"
+                            className="w-full aspect-[3/2] object-cover" // before rows: every photo horizontal, even tall originals (Summer 12/18)
                             sizes="(max-width: 768px) 100vw, 50vw"
                           />
                         </Reveal>
