@@ -10,6 +10,7 @@ import { sanityFetch } from "@/sanity/lib/live";
 import { JsonLd } from "@/components/PortableBody";
 import BeforeAfterSlider from "@/components/portfolio/BeforeAfterSlider";
 import LightboxGallery from "@/components/portfolio/LightboxGallery";
+import GalleryToggle from "@/components/portfolio/GalleryToggle";
 import Reveal from "@/components/Reveal";
 
 // designer credit links (marketing 8/7). Former staff aren't listed on /team —
@@ -175,9 +176,18 @@ type Staged =
   | { kind: "image"; block: Block }
   | { kind: "imageRow"; label?: string; images: Block[] }
   | { kind: "galleryGrid"; images: Block[] }
+  | { kind: "toggle"; groups: ToggleSection[] }
   | { kind: "slider"; label: string; before: Block; after: Block; afterLabel: string };
 
-function analyze(blocks: Block[]) {
+// Interior / Exterior slider (Summer, 12/18). A section header is a text line
+// naming "interior" or "exterior" WITH a colon ("The Exterior: Backyard &
+// Poolhouse"). When the description has two or more, everything from the first
+// header to the end becomes one slider: each section keeps its own sub-labels
+// ("Before", "TA-DA!") and photos, in their Sanity order.
+const TOGGLE_LABEL = /\b(interior|exterior)\b/i;
+type ToggleSection = { label: string; parts: Array<{ label?: string; images: Block[] }> };
+
+function analyze(allBlocks: Block[]) {
   // stegaClean: draft-mode stega chars made every label read as a 1000-char
   // story for logged-in users — labels lost their galleries, keyword matching
   // failed, boxes swallowed everything (Josh's "Studio is fucking em up", 7/15)
@@ -188,6 +198,29 @@ function analyze(blocks: Block[]) {
   let completed: string | undefined;
   const badges: Block[] = [];
   const staged: Staged[] = [];
+
+  const isHeader = (b: Block) => {
+    if (b._type !== "block") return false;
+    const t = textOf(b);
+    return TOGGLE_LABEL.test(t) && t.includes(":") && t.length < 120;
+  };
+  let blocks = allBlocks;
+  const sections: ToggleSection[] = [];
+  const firstHeader = allBlocks.findIndex(isHeader);
+  if (firstHeader !== -1 && allBlocks.filter(isHeader).length >= 2) {
+    for (const b of allBlocks.slice(firstHeader)) {
+      if (isHeader(b)) { sections.push({ label: textOf(b), parts: [] }); continue; }
+      const sec = sections[sections.length - 1];
+      if (b._type === "image") {
+        if (!sec.parts.length) sec.parts.push({ images: [] });
+        sec.parts[sec.parts.length - 1].images.push(b);
+        continue;
+      }
+      const t = textOf(b);
+      if (t) sec.parts.push({ label: t, images: [] });
+    }
+    blocks = allBlocks.slice(0, firstHeader);
+  }
 
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
@@ -249,6 +282,7 @@ function analyze(blocks: Block[]) {
     if (t.length < 60) { staged.push({ kind: "label", text: t, block: b }); continue; }
     staged.push({ kind: "story", text: t, block: b });
   }
+  if (sections.length) staged.push({ kind: "toggle", groups: sections });
   return { subtitle, completed, badges, staged };
 }
 
@@ -262,6 +296,7 @@ export default async function PortfolioProjectPage({
   if (!project) notFound();
 
   const { subtitle, completed, badges, staged } = analyze(project.description ?? []);
+  const hasToggle = staged.some((s) => s.kind === "toggle");
 
   // lightbox counters span the page's full photo count, across inline gallery groups
   const grids = staged.filter((s) => s.kind === "galleryGrid") as Array<{ kind: "galleryGrid"; images: Block[] }>;
@@ -336,7 +371,7 @@ export default async function PortfolioProjectPage({
     if (s.kind === "story" || s.kind === "quote") return false;
     if (isFgCredit(s)) return true;
     if (s.kind === "label")
-      return !next || ["image", "imageRow", "galleryGrid", "slider", "tada"].includes(next.kind);
+      return !next || ["image", "imageRow", "galleryGrid", "slider", "tada", "toggle"].includes(next.kind);
     return true;
   };
   const textPhase = staged.filter((s, i) => !isMedia(s, staged[i + 1]));
@@ -390,7 +425,9 @@ export default async function PortfolioProjectPage({
       <JsonLd raw={project.jsonLd} />
 
       {/* ── Cinematic hero: project video when it exists, else the WP lead photo ── */}
-      <section className="relative w-full h-[62vh] md:h-[78vh] overflow-hidden bg-ink">
+      {/* phones: a true horizontal frame so wide shots aren't sliced into a tall
+          strip (Summer, 12/18); desktop keeps the cinematic 78vh */}
+      <section className="relative w-full aspect-[3/2] md:aspect-auto md:h-[78vh] overflow-hidden bg-ink">
         {isMp4 ? (
           // poster = lead photo (no black flash on load); preload=auto fully buffers
           // the compressed clip so the loop restart is seamless
@@ -411,21 +448,21 @@ export default async function PortfolioProjectPage({
           )
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/20" />
-        <div className="absolute inset-0 flex items-end justify-center pb-14 md:pb-20 px-6">
+        <div className="absolute inset-0 flex items-end justify-center pb-5 md:pb-20 px-6">
           <div className="text-center">
             {project.categories?.[0] && (
               <p className="text-white/60 text-[20px] font-[500] tracking-[0.3em] uppercase mb-3">
                 {project.categories[0]}
               </p>
             )}
-            <h1 className="text-white text-[28px] md:text-[52px] font-[300] tracking-[0.18em] uppercase leading-tight">
+            <h1 className="text-white text-[24px] md:text-[52px] font-[300] tracking-[0.18em] uppercase leading-tight">
               {project.title}
             </h1>
             {/* City + Completed: bigger, solid white (was /75 and /60 —
                 too small/faint to read against light photos), on a faded
                 dark banner so it stays legible on any background (Josh, 8/17). */}
             {(project.location || completedYear) && (
-              <div className="inline-block mt-4 px-6 py-3 bg-black/35 backdrop-blur-[2px]">
+              <div className="inline-block mt-2 md:mt-4 px-4 py-1.5 md:px-6 md:py-3 bg-black/35 backdrop-blur-[2px]">
                 {project.location && (
                   // live marks the city as an <h2> (their only own heading besides
                   // the keyword line) — keep the tag for SEO parity, same look
@@ -439,7 +476,7 @@ export default async function PortfolioProjectPage({
                       Completed {completedYear}
                     </h2>
                   ) : (
-                    <p className="text-white text-[22px] md:text-[24px] font-[300] tracking-[0.18em] uppercase mt-1">
+                    <p className="text-white text-[20px] md:text-[24px] font-[300] tracking-[0.18em] uppercase mt-1">
                       Completed {completedYear}
                     </p>
                   ))}
@@ -556,6 +593,27 @@ export default async function PortfolioProjectPage({
                   </Tag>
                 );
               }
+              case "toggle":
+                // Interior / Exterior slider: each side carries its own befores + TA-DA photos
+                return (
+                  <GalleryToggle
+                    key={i}
+                    title={project.title}
+                    designerSlugs={DESIGNER_TEAM_SLUGS}
+                    groups={s.groups.map((g) => ({
+                      label: g.label,
+                      parts: g.parts.map((part) => ({
+                        label: part.label,
+                        images: part.images.map((img, k) => ({
+                          thumbUrl: urlFor(img).width(900).auto("format").url(),
+                          fullUrl: urlFor(img).width(2000).auto("format").url(),
+                          alt: img.alt || `${project.title} — photo ${k + 1}`,
+                          ...sized(img.dim, 900),
+                        })),
+                      })),
+                    }))}
+                  />
+                );
               case "galleryGrid":
                 // inline gallery under its own label (e.g. Neighbor A / neighbor b)
                 return (
@@ -672,7 +730,7 @@ export default async function PortfolioProjectPage({
       )}
 
       {/* ── Gallery: same photos, same order, same alts — now with lightbox ── */}
-      {galleryImages.length > 0 && (
+      {galleryImages.length > 0 && !hasToggle && (
         <section className="px-4 md:px-6 pb-16 bg-white">
           <LightboxGallery images={galleryImages} title={project.title} />
           {/* Marketing 8/7 (marketing director's call, supersedes founders'
