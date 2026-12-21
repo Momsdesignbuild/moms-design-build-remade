@@ -49,6 +49,15 @@ html {
   overscroll-behavior-y: none;
 }
 
+/* Homepage only: Safari still rubber-bands past the top despite the rule
+   above, and the white <body> shows through as a blank bar with the
+   transparent header's white nav invisible on it (Josh, months). A dark
+   canvas (footer gray) behind the page keeps the white nav readable during
+   any bounce; body keeps its own white, so no section changes. */
+html:has(#home-hero-section) {
+  background-color: #3c3c3c;
+}
+
 body {
   background-color: #ffffff;
   color: #1c1c1c;
