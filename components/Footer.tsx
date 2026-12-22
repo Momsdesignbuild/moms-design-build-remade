@@ -94,7 +94,7 @@ export default async function Footer() {
       <div className="border-t border-white/10">
         <div className="max-w-[1400px] mx-auto px-6 py-4 text-center text-[20px] text-white/35 tracking-wider">
           &copy; {year} {nav.copyright} |{" "}
-          <a href="https://steadyscaling.com" target="_blank" rel="noopener" className="underline hover:text-white whitespace-nowrap">SEO by Steady Scaling</a> {/* ui-label: fixed vendor credit */}
+          <a href="https://steadyscaling.com" target="_blank" rel="noopener" className="no-underline hover:text-white whitespace-nowrap">SEO by Steady Scaling</a> {/* ui-label: fixed vendor credit */}
         </div>
       </div>
     </footer>
