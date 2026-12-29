@@ -39,6 +39,15 @@ export default async function AboutPage() {
   })) as { data: { slug: string; role?: string; alt?: string }[] };
   const bySlug = new Map(people.map((p) => [p.slug, p]));
   const sanityFor = (href: string) => bySlug.get(href.split("/").pop() ?? "");
+  // Each person's division is a field on their entry in Sanity's About page team list.
+  // Divisions show in the order they first appear there; with none filled in, it is one plain grid.
+  const divisions: { title: string; members: typeof c.team }[] = [];
+  for (const member of c.team) {
+    const title = (member as { division?: string }).division ?? "";
+    const found = divisions.find((g) => g.title === title);
+    if (found) found.members.push(member);
+    else divisions.push({ title, members: [member] });
+  }
   return (
     <>
       <JsonLd raw={ABOUT_JSONLD} />
@@ -95,28 +104,48 @@ export default async function AboutPage() {
           >
             {c.teamHeading}
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
-            {c.team.map((member) => (
-              <div key={member.name} className="group">
-                <Link href={member.href} className="block">
-                  <div className="overflow-hidden mb-3">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={member.photo.url}
-                      alt={sanityFor(member.href)?.alt || member.photo.alt}
-                      loading="lazy"
-                      className="w-full aspect-square object-cover object-top group-hover:scale-105 transition-transform duration-500"
-                    />
+          <div className="space-y-16 md:space-y-20">
+            {divisions.map(({ title, members }, d) => {
+              // 3 or 6 people sit three across on a computer, everyone else four across; photos stay the same size
+              const three = title !== "" && members.length % 3 === 0;
+              return (
+                <div key={title || d}>
+                  {title && (
+                    <h3 className="text-center text-[21px] md:text-[25px] font-[300] tracking-[0.18em] uppercase text-brand mb-8">
+                      {title}
+                    </h3>
+                  )}
+                  <div
+                    className={`flex flex-wrap justify-center gap-6 mx-auto ${three ? "md:w-[calc(75%-6px)]" : ""}`}
+                  >
+                    {members.map((member) => (
+                      <div
+                        key={member.name}
+                        className={`group w-[calc((100%-24px)/2)] sm:w-[calc((100%-48px)/3)] ${three ? "" : "md:w-[calc((100%-72px)/4)]"}`}
+                      >
+                        <Link href={member.href} className="block">
+                          <div className="overflow-hidden mb-3">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={member.photo.url}
+                              alt={sanityFor(member.href)?.alt || member.photo.alt}
+                              loading="lazy"
+                              className="w-full aspect-square object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                            />
+                          </div>
+                          <p className="text-[20px] font-[500] tracking-[0.14em] uppercase text-brand border-b border-brand/20 pb-1.5 mb-1.5">
+                            {member.name}
+                          </p>
+                        </Link>
+                        <p className="text-[20px] font-[300] tracking-[0.06em] uppercase text-ink">
+                          {sanityFor(member.href)?.role}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                  <p className="text-[20px] font-[500] tracking-[0.14em] uppercase text-brand border-b border-brand/20 pb-1.5 mb-1.5">
-                    {member.name}
-                  </p>
-                </Link>
-                <p className="text-[20px] font-[300] tracking-[0.06em] uppercase text-ink">
-                  {sanityFor(member.href)?.role}
-                </p>
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
