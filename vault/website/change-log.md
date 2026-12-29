@@ -119,3 +119,4 @@ already happened.
   directly (see [[../../knowledge/mdb-web-bot|the bot's own instructions]]).
 - 2026-12-14 Joshua Montanez: publish pipeline test, no visible change
 - 2026-12-18 Summer Ostendorf: Portfolio slider: per-side designer credits, horizontal mobile hero, soft photo reveal (replaces #55
+- 2026-12-29 Summer Ostendorf: Team grouped into centered divisions, About page
