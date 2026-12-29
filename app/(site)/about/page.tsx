@@ -113,7 +113,11 @@ export default async function AboutPage() {
               return (
                 <div key={title || d}>
                   {title && (
-                    <h3 className="text-center text-[21px] md:text-[25px] font-[300] tracking-[0.18em] uppercase text-brand mb-8">
+                    // Bold (Summer 12/29): the heading font only comes in light, so these use the body font's semibold
+                    <h3
+                      className="text-center text-[21px] md:text-[25px] font-[600] tracking-[0.18em] uppercase text-brand mb-8"
+                      style={{ fontFamily: "var(--font-body)" }}
+                    >
                       {title}
                     </h3>
                   )}
