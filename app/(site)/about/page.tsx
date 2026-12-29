@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { stegaClean } from "next-sanity";
 import { JsonLd } from "@/components/PortableBody";
 import { sanityFetch } from "@/sanity/lib/live";
 import { getCopy } from "@/sanity/lib/copy";
@@ -43,7 +44,8 @@ export default async function AboutPage() {
   // Divisions show in the order they first appear there; with none filled in, it is one plain grid.
   const divisions: { title: string; members: typeof c.team }[] = [];
   for (const member of c.team) {
-    const title = (member as { division?: string }).division ?? "";
+    // stegaClean: draft-mode invisible chars differ per person, so every card became its own division in previews
+    const title = stegaClean((member as { division?: string }).division ?? "").trim();
     const found = divisions.find((g) => g.title === title);
     if (found) found.members.push(member);
     else divisions.push({ title, members: [member] });
