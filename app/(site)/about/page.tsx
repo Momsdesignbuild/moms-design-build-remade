@@ -116,7 +116,7 @@ export default async function AboutPage() {
                     // Bold (Summer 12/29): the heading font only comes in light, so these use the body font's semibold
                     <h3
                       className="text-center text-[21px] md:text-[25px] font-[600] tracking-[0.18em] uppercase text-brand mb-8"
-                      style={{ fontFamily: 'var(--font-body, "Proxima Nova", sans-serif)' }}
+                      style={{ fontFamily: "var(--font-body)" }}
                     >
                       {title}
                     </h3>
